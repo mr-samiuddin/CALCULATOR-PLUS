@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ModernCalc - Advanced Calculator with Memory</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#1a1a1a">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <style>
+        :root {
+            --bg-primary: #1a1a1a;
+            --bg-calculator: #2d2d2d;
+            --bg-display: #0f0f0f;
+            --button-primary: #404040;
+            --button-operations: #4a7c7e;
+            --button-memory: #b8860b;
+            --text-primary: #ffffff;
+            --text-secondary: #cccccc;
+            --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.3);
+            --shadow-hover: 0 8px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            background-image: url('./resources/bg-texture.jpg');
+            background-size: cover;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+
+        .calculator-display {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-display);
+            border: 1px solid #333;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .memory-indicator {
+            background: var(--button-memory);
+            color: var(--bg-primary);
+            font-weight: 600;
+            animation: pulse 2s infinite;
+        }
+
+        .memory-indicator.active {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .calculator-button {
+            background: var(--button-primary);
+            color: var(--text-primary);
+            border: none;
+            border-radius: 12px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow-soft);
+            cursor: pointer;
+            user-select: none;
+            min-height: 44px;
+            min-width: 44px;
+            touch-action: manipulation;
+        }
+
+        .calculator-button:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .calculator-button:active {
+            transform: translateY(0) scale(0.95);
+        }
+
+        .calculator-button.operation {
+            background: var(--button-operations);
+        }
+
+        .calculator-button.memory {
+            background: var(--button-memory);
+            color: var(--bg-primary);
+        }
+
+        .calculator-button.equals {
+            background: linear-gradient(135deg, #4a7c7e, #5a8c8e);
+            font-weight: 700;
+        }
+
+        .calculator-button.clear {
+            background: #8b5a2b;
+        }
+
+        .calculator-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+            transition: color 0.2s ease;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--button-operations);
+        }
+
+        .calculator-container {
+            background: var(--bg-calculator);
+            border-radius: 20px;
+            box-shadow: var(--shadow-soft);
+            backdrop-filter: blur(10px);
+        }
+
+        .display-cursor {
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+        #display { font-size: clamp(1.5rem, 6vw, 3rem); }
+        @media (prefers-reduced-motion: reduce) {
+            .display-cursor, .memory-indicator { animation: none; }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-black bg-opacity-50 backdrop-blur-md border-b border-gray-800">
+        <div class="max-w-6xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-gradient-to-br from-teal-400 to-amber-400 rounded-lg flex items-center justify-center">
+                        <span class="text-black font-bold text-sm">C</span>
+                    </div>
+                    <h1 class="text-white font-bold text-xl">ModernCalc</h1>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="index.html" class="nav-link active font-medium">Standard</a>
+                    <a href="scientific.html" class="nav-link font-medium">Scientific</a>
+                    <a href="history.html" class="nav-link font-medium">History</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Memory Indicator -->
+    <div id="memoryIndicator" class="fixed top-20 right-6 memory-indicator px-3 py-1 rounded-full text-sm z-40">
+        M = <span id="memoryValue">0</span>
+    </div>
+
+    <!-- Main Calculator -->
+    <div class="calculator-container p-8 mt-20 w-full max-w-md sm:max-w-lg md:max-w-xl lg:max-w-2xl">
+        <!-- Display -->
+        <div class="calculator-display rounded-lg p-4 mb-6 text-right">
+            <div id="display" class="text-4xl font-bold text-white h-12 flex items-center justify-end" aria-live="polite" role="status">
+                0<span class="display-cursor">|</span>
+            </div>
+            <div id="operationDisplay" class="text-sm text-gray-400 mt-2 h-5">
+                <!-- Current operation shown here -->
+            </div>
+        </div>
+
+        <!-- Button Grid -->
+        <div class="grid grid-cols-4 gap-3">
+            <!-- Memory Row -->
+            <button class="calculator-button memory py-4 text-lg" onclick="memoryClear()">MC</button>
+            <button class="calculator-button memory py-4 text-lg" onclick="memoryPlus()">M+</button>
+            <button class="calculator-button memory py-4 text-lg" onclick="memoryMinus()">M-</button>
+            <button class="calculator-button memory py-4 text-lg" onclick="memoryRecall()">MR</button>
+
+            <!-- Clear and Special Functions -->
+            <button class="calculator-button clear py-4 text-lg" onclick="allClear()">AC</button>
+            <button class="calculator-button py-4 text-lg" onclick="clearEntry()">C</button>
+            <button class="calculator-button py-4 text-lg" onclick="backspace()">←</button>
+            <button class="calculator-button operation py-4 text-lg" onclick="appendOperation('/')">÷</button>
+
+            <!-- Number Pad -->
+            <button class="calculator-button py-4 text-lg" onclick="appendNumber('7')">7</button>
+            <button class="calculator-button py-4 text-lg" onclick="appendNumber('8')">8</button>
+            <button class="calculator-button py-4 text-lg" onclick="appendNumber('9')">9</button>
+            <button class="calculator-button operation py-4 text-lg" onclick="appendOperation('*')">×</button>
+
+            <button class="calculator-button py-4 text-lg" onclick="appendNumber('4')">4</button>
+            <button class="calculator-button py-4 text-lg" onclick="appendNumber('5')">5</button>
+            <button class="calculator-button py-4 text-lg" onclick="appendNumber('6')">6</button>
+            <button class="calculator-button operation py-4 text-lg" onclick="appendOperation('-')">-</button>
+
+            <button class="calculator-button py-4 text-lg" onclick="appendNumber('1')">1</button>
+            <button class="calculator-button py-4 text-lg" onclick="appendNumber('2')">2</button>
+            <button class="calculator-button py-4 text-lg" onclick="appendNumber('3')">3</button>
+            <button class="calculator-button operation py-4 text-lg" onclick="appendOperation('+')">+</button>
+
+            <!-- Bottom Row -->
+            <button class="calculator-button py-4 text-lg" onclick="toggleSign()">±</button>
+            <button class="calculator-button py-4 text-lg" onclick="appendNumber('0')">0</button>
+            <button class="calculator-button py-4 text-lg" onclick="appendDecimal()">.</button>
+            <button class="calculator-button equals py-4 text-lg" onclick="calculate()">=</button>
+        </div>
+
+        <!-- Additional Functions -->
+        <div class="grid grid-cols-4 gap-3 mt-3">
+            <button class="calculator-button py-3 text-sm" onclick="percentage()">%</button>
+            <button class="calculator-button py-3 text-sm" onclick="squareRoot()">√</button>
+            <button class="calculator-button py-3 text-sm" onclick="square()">x²</button>
+            <button class="calculator-button py-3 text-sm" onclick="reciprocal()">1/x</button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="fixed bottom-0 left-0 right-0 bg-black bg-opacity-50 backdrop-blur-md border-t border-gray-800">
+        <div class="max-w-6xl mx-auto px-6 py-4">
+            <div class="text-center text-gray-400 text-sm">
+                © 2025 ModernCalc. Precision calculations with advanced memory functions.
+            </div>
+        </div>
+    </footer>
+
+    <script src="main.js" defer></script>
+</body>
+</html>

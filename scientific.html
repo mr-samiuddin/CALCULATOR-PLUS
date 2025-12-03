@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ModernCalc - Scientific Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#1a1a1a">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <style>
+        :root {
+            --bg-primary: #1a1a1a;
+            --bg-calculator: #2d2d2d;
+            --bg-display: #0f0f0f;
+            --button-primary: #404040;
+            --button-operations: #4a7c7e;
+            --button-memory: #b8860b;
+            --button-scientific: #6b5b95;
+            --text-primary: #ffffff;
+            --text-secondary: #cccccc;
+            --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.3);
+            --shadow-hover: 0 8px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            background-image: url('./resources/bg-texture.jpg');
+            background-size: cover;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+
+        .calculator-display {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-display);
+            border: 1px solid #333;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .memory-indicator {
+            background: var(--button-memory);
+            color: var(--bg-primary);
+            font-weight: 600;
+            animation: pulse 2s infinite;
+        }
+
+        .memory-indicator.active {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .calculator-button {
+            background: var(--button-primary);
+            color: var(--text-primary);
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow-soft);
+            cursor: pointer;
+            user-select: none;
+            font-size: 0.9rem;
+            min-height: 44px;
+            min-width: 44px;
+            touch-action: manipulation;
+        }
+
+        .calculator-button:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .calculator-button:active {
+            transform: translateY(0) scale(0.95);
+        }
+
+        .calculator-button.operation {
+            background: var(--button-operations);
+        }
+
+        .calculator-button.memory {
+            background: var(--button-memory);
+            color: var(--bg-primary);
+        }
+
+        .calculator-button.scientific {
+            background: var(--button-scientific);
+        }
+
+        .calculator-button.equals {
+            background: linear-gradient(135deg, #4a7c7e, #5a8c8e);
+            font-weight: 700;
+        }
+
+        .calculator-button.clear {
+            background: #8b5a2b;
+        }
+
+        .calculator-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+            transition: color 0.2s ease;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--button-operations);
+        }
+
+        .calculator-container {
+            background: var(--bg-calculator);
+            border-radius: 20px;
+            box-shadow: var(--shadow-soft);
+            backdrop-filter: blur(10px);
+        }
+
+        .mode-toggle {
+            background: var(--button-scientific);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .mode-toggle:hover {
+            background: #7c6ba5;
+        }
+
+        .mode-toggle.active {
+            background: var(--button-memory);
+            color: var(--bg-primary);
+        }
+        #display { font-size: clamp(1.25rem, 5vw, 2.25rem); }
+        @media (prefers-reduced-motion: reduce) {
+            .display-cursor, .memory-indicator { animation: none; }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-black bg-opacity-50 backdrop-blur-md border-b border-gray-800">
+        <div class="max-w-6xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-gradient-to-br from-teal-400 to-amber-400 rounded-lg flex items-center justify-center">
+                        <span class="text-black font-bold text-sm">C</span>
+                    </div>
+                    <h1 class="text-white font-bold text-xl">ModernCalc</h1>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="index.html" class="nav-link font-medium">Standard</a>
+                    <a href="scientific.html" class="nav-link active font-medium">Scientific</a>
+                    <a href="history.html" class="nav-link font-medium">History</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Memory Indicator -->
+    <div id="memoryIndicator" class="fixed top-20 right-6 memory-indicator px-3 py-1 rounded-full text-sm z-40">
+        M = <span id="memoryValue">0</span>
+    </div>
+
+    <!-- Main Calculator -->
+    <div class="calculator-container p-6 mt-20 w-full max-w-4xl">
+        <!-- Display -->
+        <div class="calculator-display rounded-lg p-4 mb-4 text-right">
+            <div id="display" class="text-3xl font-bold text-white h-10 flex items-center justify-end" aria-live="polite" role="status">
+                0<span class="display-cursor">|</span>
+            </div>
+            <div id="operationDisplay" class="text-sm text-gray-400 mt-2 h-5">
+                <!-- Current operation shown here -->
+            </div>
+        </div>
+
+        <!-- Scientific Mode Controls -->
+        <div class="flex justify-between items-center mb-4">
+            <div class="flex space-x-2">
+                <button class="mode-toggle active" onclick="setAngleMode('degrees')" id="degreesBtn">DEG</button>
+                <button class="mode-toggle" onclick="setAngleMode('radians')" id="radiansBtn">RAD</button>
+            </div>
+            <div class="text-sm text-gray-400">
+                Scientific Mode
+            </div>
+        </div>
+
+        <!-- Main Button Grid -->
+        <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 sm:gap-2 md:gap-3 mb-4">
+            <!-- Memory Functions -->
+            <button class="calculator-button memory py-3" onclick="memoryClear()">MC</button>
+            <button class="calculator-button memory py-3" onclick="memoryPlus()">M+</button>
+            <button class="calculator-button memory py-3" onclick="memoryMinus()">M-</button>
+            <button class="calculator-button memory py-3" onclick="memoryRecall()">MR</button>
+            <button class="calculator-button memory py-3" onclick="memoryStore(1)">M1</button>
+            <button class="calculator-button memory py-3" onclick="memoryStore(2)">M2</button>
+            <button class="calculator-button memory py-3" onclick="memoryStore(3)">M3</button>
+            <button class="calculator-button memory py-3" onclick="memoryRecall(1)">RM1</button>
+
+            <!-- Clear and Control -->
+            <button class="calculator-button clear py-3" onclick="allClear()">AC</button>
+            <button class="calculator-button py-3" onclick="clearEntry()">C</button>
+            <button class="calculator-button py-3" onclick="backspace()">←</button>
+            <button class="calculator-button py-3" onclick="appendOperation('^')">xʸ</button>
+            <button class="calculator-button scientific py-3" onclick="factorial()">n!</button>
+            <button class="calculator-button scientific py-3" onclick="parenthesis('(')">(</button>
+            <button class="calculator-button scientific py-3" onclick="parenthesis(')')">)</button>
+            <button class="calculator-button operation py-3" onclick="appendOperation('/')">÷</button>
+
+            <!-- Trigonometric Functions -->
+            <button class="calculator-button scientific py-3" onclick="sin()">sin</button>
+            <button class="calculator-button scientific py-3" onclick="cos()">cos</button>
+            <button class="calculator-button scientific py-3" onclick="tan()">tan</button>
+            <button class="calculator-button scientific py-3" onclick="log()">log</button>
+            <button class="calculator-button scientific py-3" onclick="ln()">ln</button>
+            <button class="calculator-button py-3" onclick="appendNumber('7')">7</button>
+            <button class="calculator-button py-3" onclick="appendNumber('8')">8</button>
+            <button class="calculator-button py-3" onclick="appendNumber('9')">9</button>
+
+            <!-- Inverse Functions -->
+            <button class="calculator-button scientific py-3" onclick="asin()">asin</button>
+            <button class="calculator-button scientific py-3" onclick="acos()">acos</button>
+            <button class="calculator-button scientific py-3" onclick="atan()">atan</button>
+            <button class="calculator-button scientific py-3" onclick="exp()">exp</button>
+            <button class="calculator-button scientific py-3" onclick="tenPow()">10ˣ</button>
+            <button class="calculator-button py-3" onclick="appendNumber('4')">4</button>
+            <button class="calculator-button py-3" onclick="appendNumber('5')">5</button>
+            <button class="calculator-button py-3" onclick="appendNumber('6')">6</button>
+
+            <!-- Constants and Special -->
+            <button class="calculator-button scientific py-3" onclick="insertConstant('π')">π</button>
+            <button class="calculator-button scientific py-3" onclick="insertConstant('e')">e</button>
+            <button class="calculator-button scientific py-3" onclick="abs()">|x|</button>
+            <button class="calculator-button scientific py-3" onclick="floor()">floor</button>
+            <button class="calculator-button scientific py-3" onclick="ceil()">ceil</button>
+            <button class="calculator-button py-3" onclick="appendNumber('1')">1</button>
+            <button class="calculator-button py-3" onclick="appendNumber('2')">2</button>
+            <button class="calculator-button py-3" onclick="appendNumber('3')">3</button>
+
+            <!-- Bottom Row -->
+            <button class="calculator-button py-3" onclick="toggleSign()">±</button>
+            <button class="calculator-button py-3" onclick="appendNumber('0')">0</button>
+            <button class="calculator-button py-3" onclick="appendDecimal()">.</button>
+            <button class="calculator-button operation py-3" onclick="appendOperation('*')">×</button>
+            <button class="calculator-button operation py-3" onclick="appendOperation('-')">-</button>
+            <button class="calculator-button operation py-3" onclick="appendOperation('+')">+</button>
+            <button class="calculator-button equals py-3" onclick="calculate()">=</button>
+        </div>
+
+        <!-- Additional Functions Row -->
+        <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 sm:gap-2 md:gap-3">
+            <button class="calculator-button py-2 text-xs" onclick="percentage()">%</button>
+            <button class="calculator-button py-2 text-xs" onclick="squareRoot()">√</button>
+            <button class="calculator-button py-2 text-xs" onclick="square()">x²</button>
+            <button class="calculator-button py-2 text-xs" onclick="cube()">x³</button>
+            <button class="calculator-button py-2 text-xs" onclick="reciprocal()">1/x</button>
+            <button class="calculator-button py-2 text-xs" onclick="mod()">mod</button>
+            <button class="calculator-button py-2 text-xs" onclick="rand()">rand</button>
+            <button class="calculator-button py-2 text-xs" onclick="EE()">EE</button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="fixed bottom-0 left-0 right-0 bg-black bg-opacity-50 backdrop-blur-md border-t border-gray-800">
+        <div class="max-w-6xl mx-auto px-6 py-4">
+            <div class="text-center text-gray-400 text-sm">
+                © 2025 ModernCalc. Advanced scientific calculations with extended memory.
+            </div>
+        </div>
+    </footer>
+
+    <script src="main.js" defer></script>
+    <script>
+        // Scientific Calculator Extensions
+        class ScientificCalculator extends ModernCalculator {
+            constructor() {
+                super();
+                this.angleMode = 'degrees'; // 'degrees' or 'radians'
+                this.memorySlots = { 1: 0, 2: 0, 3: 0 };
+                this.parenthesisCount = 0;
+                this.expression = '';
+            }
+
+            // Angle mode conversion
+            toRadians(angle) {
+                return this.angleMode === 'degrees' ? angle * Math.PI / 180 : angle;
+            }
+
+            fromRadians(radians) {
+                return this.angleMode === 'degrees' ? radians * 180 / Math.PI : radians;
+            }
+
+            // Trigonometric functions
+            sin() {
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                const result = Math.sin(this.toRadians(value));
+                this.display = String(result);
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            cos() {
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                const result = Math.cos(this.toRadians(value));
+                this.display = String(result);
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            tan() {
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                const result = Math.tan(this.toRadians(value));
+                this.display = String(result);
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            // Inverse trigonometric functions
+            asin() {
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                if (value < -1 || value > 1) {
+                    this.display = 'Error';
+                } else {
+                    const result = this.fromRadians(Math.asin(value));
+                    this.display = String(result);
+                }
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            acos() {
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                if (value < -1 || value > 1) {
+                    this.display = 'Error';
+                } else {
+                    const result = this.fromRadians(Math.acos(value));
+                    this.display = String(result);
+                }
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            atan() {
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                const result = this.fromRadians(Math.atan(value));
+                this.display = String(result);
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            // Logarithmic functions
+            log() {
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                if (value <= 0) {
+                    this.display = 'Error';
+                } else {
+                    this.display = String(Math.log10(value));
+                }
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            ln() {
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                if (value <= 0) {
+                    this.display = 'Error';
+                } else {
+                    this.display = String(Math.log(value));
+                }
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            // Exponential functions
+            exp() {
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                this.display = String(Math.exp(value));
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            tenPow() {
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                this.display = String(Math.pow(10, value));
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            // Power functions
+            cube() {
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                this.display = String(Math.pow(value, 3));
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            // Constants
+            insertConstant(constant) {
+                if (constant === 'π') {
+                    this.display = String(Math.PI);
+                } else if (constant === 'e') {
+                    this.display = String(Math.E);
+                }
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            // Special functions
+            factorial() {
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                if (value < 0 || !Number.isInteger(value)) {
+                    this.display = 'Error';
+                } else {
+                    let result = 1;
+                    for (let i = 2; i <= value; i++) {
+                        result *= i;
+                    }
+                    this.display = String(result);
+                }
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            abs() {
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                this.display = String(Math.abs(value));
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            floor() {
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                this.display = String(Math.floor(value));
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            ceil() {
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                this.display = String(Math.ceil(value));
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            mod() {
+                // Implement modulo operation
+                if (this.previousValue !== null) {
+                    const current = parseFloat(this.display.replace(/,/g, ''));
+                    const result = this.previousValue % current;
+                    this.display = String(result);
+                    this.updateDisplay();
+                }
+                this.animateButtonPress(event.target);
+            }
+
+            rand() {
+                this.display = String(Math.random());
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            EE() {
+                // Engineering notation
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                this.display = value.toExponential(6);
+                this.updateDisplay();
+                this.animateButtonPress(event.target);
+            }
+
+            // Parenthesis handling
+            parenthesis(type) {
+                if (type === '(') {
+                    this.parenthesisCount++;
+                } else if (type === ')' && this.parenthesisCount > 0) {
+                    this.parenthesisCount--;
+                }
+                // For now, just store in expression
+                this.expression += type;
+                this.animateButtonPress(event.target);
+            }
+
+            // Extended memory functions
+            memoryStore(slot) {
+                const value = parseFloat(this.display.replace(/,/g, ''));
+                if (!isNaN(value)) {
+                    this.memorySlots[slot] = value;
+                    this.saveMemorySlots();
+                    this.showMemoryFeedback(`Stored ${this.formatNumber(value)} in M${slot}`);
+                }
+                this.animateButtonPress(event.target);
+            }
+
+            memoryRecall(slot) {
+                if (slot && this.memorySlots[slot]) {
+                    this.display = String(this.memorySlots[slot]);
+                    this.updateDisplay();
+                    this.waitingForOperand = false;
+                    this.shouldResetDisplay = true;
+                    this.showMemoryFeedback(`Recalled ${this.formatNumber(this.memorySlots[slot])} from M${slot}`);
+                } else {
+                    super.memoryRecall();
+                }
+                this.animateButtonPress(event.target);
+            }
+
+            // Save/load memory slots
+            saveMemorySlots() {
+                localStorage.setItem('calculatorMemorySlots', JSON.stringify(this.memorySlots));
+            }
+
+            loadMemorySlots() {
+                const saved = localStorage.getItem('calculatorMemorySlots');
+                if (saved) {
+                    try {
+                        this.memorySlots = JSON.parse(saved);
+                    } catch (e) {
+                        this.memorySlots = { 1: 0, 2: 0, 3: 0 };
+                    }
+                }
+            }
+        }
+
+        // Global scientific calculator instance
+        const scientificCalculator = new ScientificCalculator();
+
+        // Override global functions for scientific mode
+        function appendNumber(num) {
+            scientificCalculator.appendNumber(num);
+        }
+
+        function appendDecimal() {
+            scientificCalculator.appendDecimal();
+        }
+
+        function appendOperation(op) {
+            scientificCalculator.appendOperation(op);
+        }
+
+        function calculate() {
+            scientificCalculator.calculate();
+        }
+
+        function clearEntry() {
+            scientificCalculator.clearEntry();
+        }
+
+        function allClear() {
+            scientificCalculator.allClear();
+        }
+
+        function backspace() {
+            scientificCalculator.backspace();
+        }
+
+        function toggleSign() {
+            scientificCalculator.toggleSign();
+        }
+
+        function percentage() {
+            scientificCalculator.percentage();
+        }
+
+        function squareRoot() {
+            scientificCalculator.squareRoot();
+        }
+
+        function square() {
+            scientificCalculator.square();
+        }
+
+        function cube() {
+            scientificCalculator.cube();
+        }
+
+        function reciprocal() {
+            scientificCalculator.reciprocal();
+        }
+
+        // Memory functions
+        function memoryClear() {
+            scientificCalculator.memoryClear();
+        }
+
+        function memoryPlus() {
+            scientificCalculator.memoryPlus();
+        }
+
+        function memoryMinus() {
+            scientificCalculator.memoryMinus();
+        }
+
+        function memoryRecall(slot) {
+            scientificCalculator.memoryRecall(slot);
+        }
+
+        function memoryStore(slot) {
+            scientificCalculator.memoryStore(slot);
+        }
+
+        // Scientific functions
+        function sin() {
+            scientificCalculator.sin();
+        }
+
+        function cos() {
+            scientificCalculator.cos();
+        }
+
+        function tan() {
+            scientificCalculator.tan();
+        }
+
+        function asin() {
+            scientificCalculator.asin();
+        }
+
+        function acos() {
+            scientificCalculator.acos();
+        }
+
+        function atan() {
+            scientificCalculator.atan();
+        }
+
+        function log() {
+            scientificCalculator.log();
+        }
+
+        function ln() {
+            scientificCalculator.ln();
+        }
+
+        function exp() {
+            scientificCalculator.exp();
+        }
+
+        function tenPow() {
+            scientificCalculator.tenPow();
+        }
+
+        function factorial() {
+            scientificCalculator.factorial();
+        }
+
+        function abs() {
+            scientificCalculator.abs();
+        }
+
+        function floor() {
+            scientificCalculator.floor();
+        }
+
+        function ceil() {
+            scientificCalculator.ceil();
+        }
+
+        function mod() {
+            scientificCalculator.mod();
+        }
+
+        function rand() {
+            scientificCalculator.rand();
+        }
+
+        function EE() {
+            scientificCalculator.EE();
+        }
+
+        function insertConstant(constant) {
+            scientificCalculator.insertConstant(constant);
+        }
+
+        function parenthesis(type) {
+            scientificCalculator.parenthesis(type);
+        }
+
+        // Angle mode toggle
+        function setAngleMode(mode) {
+            scientificCalculator.angleMode = mode;
+            document.getElementById('degreesBtn').classList.toggle('active', mode === 'degrees');
+            document.getElementById('radiansBtn').classList.toggle('active', mode === 'radians');
+        }
+
+        // Initialize scientific calculator
+        document.addEventListener('DOMContentLoaded', () => {
+            scientificCalculator.loadMemorySlots();
+        });
+    </script>
+</body>
+</html>

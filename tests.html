@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ModernCalc Tests</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+</head>
+<body class="min-h-screen bg-black text-white p-6">
+  <div class="max-w-2xl mx-auto">
+    <h1 class="text-2xl font-semibold mb-4">ModernCalc Unit Tests</h1>
+    <div id="memoryIndicator" class="hidden">M = <span id="memoryValue">0</span></div>
+    <div id="display" class="hidden"></div>
+    <div id="operationDisplay" class="hidden"></div>
+    <div id="results" class="space-y-2"></div>
+  </div>
+  <script src="main.js" defer></script>
+  <script>
+    function report(name, ok, detail) {
+      const el = document.createElement('div');
+      el.className = `p-3 rounded ${ok ? 'bg-green-700' : 'bg-red-700'}`;
+      el.textContent = `${ok ? 'PASS' : 'FAIL'}: ${name}${detail ? ' - ' + detail : ''}`;
+      document.getElementById('results').appendChild(el);
+    }
+    window.addEventListener('load', () => {
+      try {
+        report('Initialization', typeof calculator !== 'undefined');
+        calculator.allClear();
+        appendNumber('2'); appendOperation('+'); appendNumber('3'); calculate();
+        report('Addition', calculator.display === '5', `got ${calculator.display}`);
+        allClear(); appendNumber('9'); appendOperation('-'); appendNumber('4'); calculate();
+        report('Subtraction', calculator.display === '5', `got ${calculator.display}`);
+        allClear(); appendNumber('7'); percentage();
+        report('Percentage', calculator.display === '0.07', `got ${calculator.display}`);
+        allClear(); appendNumber('5'); square();
+        report('Square', calculator.display === '25', `got ${calculator.display}`);
+        allClear(); appendNumber('0'); reciprocal();
+        report('Reciprocal divide by zero error', calculator.display === 'Error', `got ${calculator.display}`);
+        allClear(); appendNumber('9'); squareRoot();
+        report('Square root', calculator.display === '3', `got ${calculator.display}`);
+        allClear(); appendNumber('1'); memoryPlus(); memoryRecall();
+        report('Memory recall', calculator.display === '1', `got ${calculator.display}`);
+      } catch (e) {
+        report('Unhandled error', false, e.message);
+      }
+    });
+  </script>
+</body>
+</html>

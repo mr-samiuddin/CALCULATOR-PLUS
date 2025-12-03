@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ModernCalc - History & Settings</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#1a1a1a">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <style>
+        :root {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --bg-card: #333333;
+            --text-primary: #ffffff;
+            --text-secondary: #cccccc;
+            --text-muted: #888888;
+            --accent-teal: #4a7c7e;
+            --accent-amber: #b8860b;
+            --accent-purple: #6b5b95;
+            --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.3);
+            --shadow-hover: 0 8px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            background-image: url('./resources/bg-texture.jpg');
+            background-size: cover;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+            transition: color 0.2s ease;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--accent-teal);
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            box-shadow: var(--shadow-soft);
+            backdrop-filter: blur(10px);
+        }
+
+        .history-item {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .history-item:hover {
+            background: var(--accent-teal);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .setting-item {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .setting-item:hover {
+            background: #3a3a3a;
+        }
+
+        .toggle-switch {
+            width: 50px;
+            height: 24px;
+            background: #555;
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .toggle-switch.active {
+            background: var(--accent-teal);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.2s ease;
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(26px);
+        }
+
+        .memory-slot {
+            background: var(--bg-secondary);
+            border: 2px solid transparent;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .memory-slot:hover {
+            border-color: var(--accent-amber);
+            background: #3a3a3a;
+        }
+
+        .memory-slot.active {
+            border-color: var(--accent-teal);
+            background: rgba(74, 124, 126, 0.1);
+        }
+
+        .btn-primary {
+            background: var(--accent-teal);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            background: #5a8c8e;
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .btn-secondary {
+            background: var(--accent-amber);
+            color: var(--bg-primary);
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            background: #c8961d;
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .section-header {
+            color: var(--text-primary);
+            font-weight: 600;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--accent-teal);
+        }
+        button, .btn-primary, .btn-secondary, .toggle-switch, .memory-slot, .history-item { min-height: 44px; touch-action: manipulation; }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-black bg-opacity-50 backdrop-blur-md border-b border-gray-800">
+        <div class="max-w-6xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-gradient-to-br from-teal-400 to-amber-400 rounded-lg flex items-center justify-center">
+                        <span class="text-black font-bold text-sm">C</span>
+                    </div>
+                    <h1 class="text-white font-bold text-xl">ModernCalc</h1>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="index.html" class="nav-link font-medium">Standard</a>
+                    <a href="scientific.html" class="nav-link font-medium">Scientific</a>
+                    <a href="history.html" class="nav-link active font-medium">History</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="pt-24 pb-20 max-w-6xl mx-auto px-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Calculation History -->
+            <div class="lg:col-span-2">
+                <div class="card p-6">
+                    <h2 class="section-header">Calculation History</h2>
+                    <div id="historyContainer" class="space-y-3 max-h-96 overflow-y-auto">
+                        <!-- History items will be populated here -->
+                    </div>
+                    <div class="flex justify-between items-center mt-4 pt-4 border-t border-gray-600">
+                        <span class="text-sm text-gray-400" id="historyCount">0 calculations</span>
+                        <div class="space-x-2">
+                            <button class="btn-secondary text-sm" onclick="exportHistory()">Export</button>
+                            <button class="btn-primary text-sm" onclick="clearHistory()">Clear All</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Panel -->
+            <div class="space-y-6">
+                <!-- Memory Management -->
+                <div class="card p-6">
+                    <h2 class="section-header">Memory Management</h2>
+                    <div class="space-y-3">
+                        <div class="memory-slot p-3" onclick="recallMemory('main')">
+                            <div class="flex justify-between items-center">
+                                <span class="font-medium">Main Memory (M)</span>
+                                <span class="font-mono text-sm" id="mainMemoryValue">0</span>
+                            </div>
+                        </div>
+                        <div class="memory-slot p-3" onclick="recallMemory(1)">
+                            <div class="flex justify-between items-center">
+                                <span class="font-medium">Memory 1 (M1)</span>
+                                <span class="font-mono text-sm" id="memory1Value">0</span>
+                            </div>
+                        </div>
+                        <div class="memory-slot p-3" onclick="recallMemory(2)">
+                            <div class="flex justify-between items-center">
+                                <span class="font-medium">Memory 2 (M2)</span>
+                                <span class="font-mono text-sm" id="memory2Value">0</span>
+                            </div>
+                        </div>
+                        <div class="memory-slot p-3" onclick="recallMemory(3)">
+                            <div class="flex justify-between items-center">
+                                <span class="font-medium">Memory 3 (M3)</span>
+                                <span class="font-mono text-sm" id="memory3Value">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 space-y-2">
+                        <button class="btn-primary w-full text-sm" onclick="clearAllMemory()">Clear All Memory</button>
+                        <button class="btn-secondary w-full text-sm" onclick="exportMemory()">Export Memory</button>
+                    </div>
+                </div>
+
+                <!-- Calculator Settings -->
+                <div class="card p-6">
+                    <h2 class="section-header">Settings</h2>
+                    <div class="space-y-4">
+                        <div class="setting-item p-3">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <div class="font-medium">Sound Effects</div>
+                                    <div class="text-sm text-gray-400">Audio feedback for button presses</div>
+                                </div>
+                                <div class="toggle-switch" id="soundToggle" onclick="toggleSound()"></div>
+                            </div>
+                        </div>
+                        <div class="setting-item p-3">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <div class="font-medium">Auto-save History</div>
+                                    <div class="text-sm text-gray-400">Automatically save calculations</div>
+                                </div>
+                                <div class="toggle-switch active" id="historyToggle" onclick="toggleHistory()"></div>
+                            </div>
+                        </div>
+                        <div class="setting-item p-3">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <div class="font-medium">Decimal Places</div>
+                                    <div class="text-sm text-gray-400">Number of decimal places</div>
+                                </div>
+                                <select class="bg-gray-700 text-white rounded px-2 py-1 text-sm" id="decimalPlaces" onchange="updateDecimalPlaces()">
+                                    <option value="2">2</option>
+                                    <option value="4">4</option>
+                                    <option value="6" selected>6</option>
+                                    <option value="8">8</option>
+                                    <option value="10">10</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="setting-item p-3">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <div class="font-medium">Angle Mode</div>
+                                    <div class="text-sm text-gray-400">Degrees or Radians</div>
+                                </div>
+                                <select class="bg-gray-700 text-white rounded px-2 py-1 text-sm" id="angleMode" onchange="updateAngleMode()">
+                                    <option value="degrees" selected>Degrees</option>
+                                    <option value="radians">Radians</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistics -->
+                <div class="card p-6">
+                    <h2 class="section-header">Statistics</h2>
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Total Calculations:</span>
+                            <span id="totalCalculations">0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Memory Slots Used:</span>
+                            <span id="memorySlotsUsed">0/4</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Session Time:</span>
+                            <span id="sessionTime">00:00</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Last Calculation:</span>
+                            <span id="lastCalculation" class="text-sm">None</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="fixed bottom-0 left-0 right-0 bg-black bg-opacity-50 backdrop-blur-md border-t border-gray-800">
+        <div class="max-w-6xl mx-auto px-6 py-4">
+            <div class="text-center text-gray-400 text-sm">
+                © 2025 ModernCalc. Advanced calculation history and memory management.
+            </div>
+        </div>
+    </footer>
+
+    <script src="main.js" defer></script>
+    <script>
+        // History and Settings Management
+        class HistoryManager {
+            constructor() {
+                this.settings = {
+                    soundEnabled: false,
+                    historyEnabled: true,
+                    decimalPlaces: 6,
+                    angleMode: 'degrees'
+                };
+                this.sessionStartTime = Date.now();
+                this.loadSettings();
+                this.updateDisplay();
+                this.startSessionTimer();
+            }
+
+            loadSettings() {
+                const saved = localStorage.getItem('calculatorSettings');
+                if (saved) {
+                    try {
+                        this.settings = { ...this.settings, ...JSON.parse(saved) };
+                    } catch (e) {
+                        console.error('Error loading settings:', e);
+                    }
+                }
+            }
+
+            saveSettings() {
+                localStorage.setItem('calculatorSettings', JSON.stringify(this.settings));
+            }
+
+            updateDisplay() {
+                this.loadHistory();
+                this.loadMemoryValues();
+                this.updateStatistics();
+                this.updateSettingsUI();
+            }
+
+            loadHistory() {
+                const saved = localStorage.getItem('calculatorHistory');
+                const history = saved ? JSON.parse(saved) || [] : [];
+                
+                const container = document.getElementById('historyContainer');
+                const countElement = document.getElementById('historyCount');
+                
+                if (history.length === 0) {
+                    container.innerHTML = '<div class="text-center text-gray-400 py-8">No calculation history yet</div>';
+                    countElement.textContent = '0 calculations';
+                    return;
+                }
+
+                container.innerHTML = history.map((item, index) => `
+                    <div class="history-item p-3" onclick="useHistoryItem(${index})">
+                        <div class="text-sm text-gray-400 mb-1">${new Date().toLocaleDateString()}</div>
+                        <div class="font-mono text-sm">${item}</div>
+                    </div>
+                `).join('');
+                
+                countElement.textContent = `${history.length} calculation${history.length !== 1 ? 's' : ''}`;
+            }
+
+            loadMemoryValues() {
+                // Load main memory
+                const mainMemory = localStorage.getItem('calculatorMemory');
+                document.getElementById('mainMemoryValue').textContent = mainMemory || '0';
+
+                // Load memory slots
+                const memorySlots = localStorage.getItem('calculatorMemorySlots');
+                if (memorySlots) {
+                    try {
+                        const slots = JSON.parse(memorySlots);
+                        for (let i = 1; i <= 3; i++) {
+                            document.getElementById(`memory${i}Value`).textContent = slots[i] || '0';
+                        }
+                    } catch (e) {
+                        console.error('Error loading memory slots:', e);
+                    }
+                }
+            }
+
+            updateStatistics() {
+                const history = JSON.parse(localStorage.getItem('calculatorHistory') || '[]');
+                document.getElementById('totalCalculations').textContent = history.length;
+
+                // Count used memory slots
+                let usedSlots = 0;
+                if (localStorage.getItem('calculatorMemory') && localStorage.getItem('calculatorMemory') !== '0') usedSlots++;
+                
+                const memorySlots = localStorage.getItem('calculatorMemorySlots');
+                if (memorySlots) {
+                    try {
+                        const slots = JSON.parse(memorySlots);
+                        for (let i = 1; i <= 3; i++) {
+                            if (slots[i] && slots[i] !== 0) usedSlots++;
+                        }
+                    } catch (e) {}
+                }
+                
+                document.getElementById('memorySlotsUsed').textContent = `${usedSlots}/4`;
+
+                // Last calculation
+                const lastCalc = history[0] || 'None';
+                document.getElementById('lastCalculation').textContent = 
+                    lastCalc.length > 30 ? lastCalc.substring(0, 30) + '...' : lastCalc;
+            }
+
+            updateSettingsUI() {
+                // Update toggle switches
+                const soundToggle = document.getElementById('soundToggle');
+                const historyToggle = document.getElementById('historyToggle');
+                
+                soundToggle.classList.toggle('active', this.settings.soundEnabled);
+                historyToggle.classList.toggle('active', this.settings.historyEnabled);
+
+                // Update select elements
+                document.getElementById('decimalPlaces').value = this.settings.decimalPlaces;
+                document.getElementById('angleMode').value = this.settings.angleMode;
+            }
+
+            startSessionTimer() {
+                setInterval(() => {
+                    const elapsed = Date.now() - this.sessionStartTime;
+                    const minutes = Math.floor(elapsed / 60000);
+                    const seconds = Math.floor((elapsed % 60000) / 1000);
+                    document.getElementById('sessionTime').textContent = 
+                        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                }, 1000);
+            }
+        }
+
+        // Global history manager
+        const historyManager = new HistoryManager();
+
+        // Global functions
+        function useHistoryItem(index) {
+            const history = JSON.parse(localStorage.getItem('calculatorHistory') || '[]');
+            if (history[index]) {
+                // Extract the result from the history item
+                const result = history[index].split(' = ')[1];
+                if (result) {
+                    localStorage.setItem('calculatorDisplay', result);
+                    window.location.href = 'index.html';
+                }
+            }
+        }
+
+        function clearHistory() {
+            if (confirm('Are you sure you want to clear all calculation history?')) {
+                localStorage.removeItem('calculatorHistory');
+                historyManager.updateDisplay();
+                showFeedback('History cleared successfully');
+            }
+        }
+
+        function exportHistory() {
+            const history = JSON.parse(localStorage.getItem('calculatorHistory') || '[]');
+            const data = history.join('\n');
+            const blob = new Blob([data], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'calculator-history.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+            showFeedback('History exported successfully');
+        }
+
+        function recallMemory(slot) {
+            let value = '0';
+            if (slot === 'main') {
+                value = localStorage.getItem('calculatorMemory') || '0';
+            } else {
+                const memorySlots = localStorage.getItem('calculatorMemorySlots');
+                if (memorySlots) {
+                    try {
+                        const slots = JSON.parse(memorySlots);
+                        value = slots[slot] || '0';
+                    } catch (e) {}
+                }
+            }
+            
+            localStorage.setItem('calculatorDisplay', value);
+            window.location.href = 'index.html';
+        }
+
+        function clearAllMemory() {
+            if (confirm('Are you sure you want to clear all memory slots?')) {
+                localStorage.removeItem('calculatorMemory');
+                localStorage.removeItem('calculatorMemorySlots');
+                historyManager.updateDisplay();
+                showFeedback('All memory cleared successfully');
+            }
+        }
+
+        function exportMemory() {
+            const memory = {
+                main: localStorage.getItem('calculatorMemory') || '0',
+                slots: JSON.parse(localStorage.getItem('calculatorMemorySlots') || '{}')
+            };
+            
+            const blob = new Blob([JSON.stringify(memory, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'calculator-memory.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showFeedback('Memory exported successfully');
+        }
+
+        function toggleSound() {
+            historyManager.settings.soundEnabled = !historyManager.settings.soundEnabled;
+            historyManager.saveSettings();
+            historyManager.updateSettingsUI();
+            showFeedback(`Sound ${historyManager.settings.soundEnabled ? 'enabled' : 'disabled'}`);
+        }
+
+        function toggleHistory() {
+            historyManager.settings.historyEnabled = !historyManager.settings.historyEnabled;
+            historyManager.saveSettings();
+            historyManager.updateSettingsUI();
+            showFeedback(`History ${historyManager.settings.historyEnabled ? 'enabled' : 'disabled'}`);
+        }
+
+        function updateDecimalPlaces() {
+            const value = parseInt(document.getElementById('decimalPlaces').value);
+            historyManager.settings.decimalPlaces = value;
+            historyManager.saveSettings();
+            showFeedback(`Decimal places set to ${value}`);
+        }
+
+        function updateAngleMode() {
+            const value = document.getElementById('angleMode').value;
+            historyManager.settings.angleMode = value;
+            historyManager.saveSettings();
+            showFeedback(`Angle mode set to ${value}`);
+        }
+
+        function showFeedback(message) {
+            const feedback = document.createElement('div');
+            feedback.className = 'fixed top-32 right-6 bg-green-600 text-white px-4 py-2 rounded-lg text-sm z-50 opacity-0';
+            feedback.textContent = message;
+            document.body.appendChild(feedback);
+            
+            anime({
+                targets: feedback,
+                opacity: [0, 1],
+                translateY: [-20, 0],
+                duration: 300,
+                easing: 'easeOutQuad',
+                complete: () => {
+                    setTimeout(() => {
+                        anime({
+                            targets: feedback,
+                            opacity: 0,
+                            translateY: -20,
+                            duration: 300,
+                            easing: 'easeInQuad',
+                            complete: () => feedback.remove()
+                        });
+                    }, 2000);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
